@@ -26,7 +26,7 @@ In Finder, move `~/Applications/QuietBadge.app` and `~/Library/LaunchAgents/loca
 
 ## How it works
 
-QuietBadge updates only the visibility preferences for Apple’s Protection Override status item. It performs an on/off transition so the running menu bar picks up the change. These are undocumented preferences, so a macOS update could break this behavior. The [Disbar project](https://github.com/stuible/disbar) documents the same macOS preference.
+QuietBadge updates only the visibility preferences for Apple’s Protection Override status item. It performs an on/off transition so the running menu bar picks up the change. These are undocumented preferences, so a macOS update could break this behavior.
 
 To test the preference transformation without touching your menu bar:
 
