@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-labelledby="title">
+  <title id="title">QuietBadge: a menu bar with a hidden status badge</title>
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#312E64"/>
+      <stop offset="1" stop-color="#17182E"/>
+    </linearGradient>
+    <linearGradient id="bar" x1="0" y1="0" x2="1" y2="1" gradientUnits="objectBoundingBox">
+      <stop stop-color="#F8F7FF"/>
+      <stop offset="1" stop-color="#C5BEF6"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#tile)" d="M 302 68 H 722 C 884 68 956 140 956 302 V 722 C 956 884 884 956 722 956 H 302 C 140 956 68 884 68 722 V 302 C 68 140 140 68 302 68 Z"/>
+  <rect x="214" y="393" width="596" height="238" rx="99" fill="url(#bar)"/>
+  <path d="M 317 512 H 397" fill="none" stroke="#38336E" stroke-width="34" stroke-linecap="round"/>
+  <circle cx="493" cy="512" r="17" fill="#38336E"/>
+  <circle cx="677" cy="512" r="64" fill="none" stroke="#5A5291" stroke-width="15" stroke-dasharray="19 17" stroke-linecap="round"/>
+  <path d="M 636 553 L 718 471" fill="none" stroke="#38336E" stroke-width="23" stroke-linecap="round"/>
+</svg>

@@ -1,26 +1,40 @@
 import CoreFoundation
 import Foundation
 import OSLog
+import ServiceManagement
 
-let version = ProcessInfo.processInfo.operatingSystemVersion
-let log = Logger(subsystem: "local.menu-bar-visibility", category: "login")
-let key = "trackedApplications" as CFString
-let domain = FileManager.default.homeDirectoryForCurrentUser
-    .appendingPathComponent("Library/Group Containers/group.com.apple.controlcenter/Library/Preferences/group.com.apple.controlcenter").path as CFString
+let loginAgentPlistName = "local.menu-bar-visibility.login.plist"
+private let log = Logger(subsystem: "local.menu-bar-visibility", category: "login")
+private let key = "trackedApplications" as CFString
+let preferencesFolder = FileManager.default.homeDirectoryForCurrentUser
+    .appendingPathComponent("Library/Group Containers/group.com.apple.controlcenter/Library/Preferences", isDirectory: true)
+private let domain = preferencesFolder.appendingPathComponent("group.com.apple.controlcenter").path as CFString
+private let bookmarkKey = "MenuBarPreferencesBookmark"
 
-func setAllowed(_ allowed: Bool) throws {
+func rememberAccess(to folder: URL) throws {
+    guard folder.standardizedFileURL.path == preferencesFolder.standardizedFileURL.path else {
+        throw VisibilityError.unavailable
+    }
+    let bookmark = try folder.bookmarkData(options: [.withSecurityScope], includingResourceValuesForKeys: nil, relativeTo: nil)
+    UserDefaults.standard.set(bookmark, forKey: bookmarkKey)
+}
+
+private func readPreferences() throws -> Data {
     guard CFPreferencesSynchronize(domain, kCFPreferencesCurrentUser, kCFPreferencesAnyHost),
           let original = CFPreferencesCopyValue(key, domain, kCFPreferencesCurrentUser, kCFPreferencesAnyHost) as? Data else {
         throw VisibilityError.unavailable
     }
-    let next = try updated(original, allowed: allowed)
-    CFPreferencesSetValue(key, next as CFData, domain, kCFPreferencesCurrentUser, kCFPreferencesAnyHost)
-    guard CFPreferencesSynchronize(domain, kCFPreferencesCurrentUser, kCFPreferencesAnyHost) else {
-        throw VisibilityError.writeFailed
-    }
+    return original
 }
 
-func saveHiddenStatusItem() throws {
+private func setAllowed(_ allowed: Bool) throws {
+    let next = try updated(readPreferences(), allowed: allowed)
+    CFPreferencesSetValue(key, next as CFData, domain, kCFPreferencesCurrentUser, kCFPreferencesAnyHost)
+    guard CFPreferencesSynchronize(domain, kCFPreferencesCurrentUser, kCFPreferencesAnyHost),
+          try readPreferences() == next else { throw VisibilityError.writeFailed }
+}
+
+private func saveHiddenStatusItem() throws {
     let statusKey = "NSStatusItem VisibleCC Item-0" as CFString
     for host in [kCFPreferencesAnyHost, kCFPreferencesCurrentHost] {
         CFPreferencesSetValue(statusKey, kCFBooleanFalse, indicator as CFString, kCFPreferencesCurrentUser, host)
@@ -30,21 +44,58 @@ func saveHiddenStatusItem() throws {
     }
 }
 
-if version.majorVersion == 27 && version.minorVersion >= 3 {
-    // Give the menu bar time to register its items after login.
-    Thread.sleep(forTimeInterval: 15)
+func hideBadge() throws {
+    var folder: URL?
+    if let bookmark = UserDefaults.standard.data(forKey: bookmarkKey) {
+        var stale = false
+        folder = try? URL(resolvingBookmarkData: bookmark, options: [.withSecurityScope, .withoutUI],
+                          relativeTo: nil, bookmarkDataIsStale: &stale)
+    }
+    let accessing = folder?.startAccessingSecurityScopedResource() == true
+    defer { if accessing { folder?.stopAccessingSecurityScopedResource() } }
+
+    _ = try updated(readPreferences(), allowed: false)
+    try saveHiddenStatusItem()
     do {
-        try saveHiddenStatusItem()
         try setAllowed(true)
         Thread.sleep(forTimeInterval: 1.5)
     } catch {
-        log.error("Could not begin the visibility transition.")
+        // If a write took effect but could not be verified, still try to leave the badge hidden.
     }
+    try setAllowed(false)
+}
+
+func configureLoginAgent(enable: Bool) throws {
+    let agent = SMAppService.agent(plistName: loginAgentPlistName)
+    if enable && agent.status != .enabled && agent.status != .requiresApproval {
+        try agent.register()
+    }
+    switch agent.status {
+    case .enabled: print("enabled")
+    case .requiresApproval: print("requires approval")
+    case .notRegistered: print("not registered")
+    case .notFound: print("not found")
+    @unknown default: print("unknown status")
+    }
+}
+
+let arguments = Array(CommandLine.arguments.dropFirst())
+if arguments == ["--enable-login"] || arguments == ["--login-status"] {
     do {
-        try setAllowed(false)
-        log.notice("Saved the hidden menu bar visibility setting.")
+        try configureLoginAgent(enable: arguments == ["--enable-login"])
     } catch {
-        log.error("Could not save the hidden menu bar visibility setting.")
+        FileHandle.standardError.write(Data("Could not register the login helper: \(error.localizedDescription)\n".utf8))
         exit(1)
     }
+} else if arguments == ["--at-login"] {
+    Thread.sleep(forTimeInterval: 15)
+    do {
+        try hideBadge()
+        log.notice("Saved the hidden menu bar visibility setting.")
+    } catch {
+        log.error("Could not hide the menu bar badge.")
+        exit(1)
+    }
+} else {
+    QuietBadgeApp.main()
 }

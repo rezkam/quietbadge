@@ -1,32 +1,32 @@
 # QuietBadge
 
+<img src="Resources/QuietBadge.png" width="128" alt="QuietBadge icon: a menu bar with a hidden status badge">
+
 Remove the annoying **System & App Protection Override** Live Activity badge from the macOS menu bar. QuietBadge targets the small icon macOS can leave behind even after the blue Live Activity pill is turned off. It leaves the pill setting, app permissions, and other menu bar items alone.
 
 ## Install
 
-Requires macOS 27.3 or later in the 27.x series and Apple’s Command Line Tools. If `xcrun swiftc --version` fails, run `xcode-select --install` first.
+QuietBadge requires an Apple silicon Mac running macOS 27.3 or later.
 
-Clone this repository, then run the installer from its root:
+1. Unzip the signed `QuietBadge.zip` and move `QuietBadge.app` to Applications.
+2. Open QuietBadge and click **Hide Badge Now**.
+3. Turn on **Hide again at login** if you want QuietBadge to reapply the setting. If macOS asks, approve it in **System Settings → General → Login Items & Extensions**.
+
+Once a signed build is published, it will be available on the [Releases page](../../releases). You don’t need Xcode, Terminal, or a signing identity to use it. If QuietBadge cannot change the preference, it offers to request access to the Control Center preferences folder.
+
+The login helper waits 15 seconds, reapplies the hide setting, and exits. It does not run continuously or restart on wake. These are undocumented macOS preferences, so a system update could break this behavior.
+
+To uninstall, turn off **Hide again at login**, then move QuietBadge to the Trash. This does not restore the icon’s previous visibility setting.
+
+If you installed an earlier version using the Terminal installer, move its `~/Library/LaunchAgents/local.menu-bar-visibility.plist` file to the Trash and sign out and back in before enabling the new login item.
+
+## Build from source
 
 ```sh
-bash install.sh
+bash build.sh
 ```
 
-This builds and locally signs `~/Applications/QuietBadge.app`, then installs a per-user LaunchAgent. No admin access or third-party dependencies. To sign with your own Developer ID certificate instead:
-
-```sh
-QUIETBADGE_SIGNING_IDENTITY='<Developer ID Application identity>' bash install.sh
-```
-
-Sign out and back in. QuietBadge waits 15 seconds for the menu bar, reapplies the hide setting, and exits. It does not run continuously or start again when the Mac wakes. If macOS restores the icon after wake, it will be hidden again at the next login.
-
-## Uninstall
-
-In Finder, move `~/Applications/QuietBadge.app` and `~/Library/LaunchAgents/local.menu-bar-visibility.plist` to the Trash. This stops future runs but does not restore the icon’s previous visibility setting.
-
-## How it works
-
-QuietBadge updates only the visibility preferences for Apple’s Protection Override status item. It performs an on/off transition so the running menu bar picks up the change. These are undocumented preferences, so a macOS update could break this behavior.
+This produces a locally signed archive for development. Maintainers can use `bash build.sh --notarize` with `QUIETBADGE_SIGNING_IDENTITY` and `QUIETBADGE_NOTARY_PROFILE` to produce the signed and notarized archive. Neither is needed by users.
 
 To test the preference transformation without touching your menu bar:
 
