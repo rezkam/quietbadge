@@ -42,6 +42,20 @@ if [[ "$mode" == --notarize ]]; then
     xcrun stapler staple "$app"
     xcrun stapler validate "$app"
     /usr/sbin/spctl --assess --type execute --verbose "$app"
+
+    image="$stage/QuietBadge.dmg"
+    contents="$stage/dmg-contents"
+    mkdir "$contents"
+    /usr/bin/ditto "$app" "$contents/QuietBadge.app"
+    ln -s /Applications "$contents/Applications"
+    /usr/bin/hdiutil create -quiet -volname QuietBadge -srcfolder "$contents" -format UDZO "$image"
+    /usr/bin/codesign --timestamp --sign "$QUIETBADGE_SIGNING_IDENTITY" "$image"
+    xcrun notarytool submit "$image" --keychain-profile "$QUIETBADGE_NOTARY_PROFILE" --wait
+    xcrun stapler staple "$image"
+    xcrun stapler validate "$image"
+    /usr/bin/codesign --verify --strict "$image"
+    /usr/sbin/spctl --assess --type open --context context:primary-signature --verbose "$image"
+    printf 'Disk image: %s\n' "$image"
 fi
 /usr/bin/ditto -c -k --keepParent "$app" "$stage/QuietBadge.zip"
 printf 'Archive: %s\n' "$stage/QuietBadge.zip"

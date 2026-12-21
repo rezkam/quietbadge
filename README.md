@@ -8,11 +8,14 @@ Remove the annoying **System & App Protection Override** Live Activity badge fro
 
 QuietBadge requires an Apple silicon Mac running macOS 27.3 or later.
 
-1. Unzip the signed `QuietBadge.zip` and move `QuietBadge.app` to Applications.
-2. Open QuietBadge and click **Hide Badge Now**.
-3. Turn on **Hide again at login** if you want QuietBadge to reapply the setting. If macOS asks, approve it in **System Settings → General → Login Items & Extensions**.
+**[Download QuietBadge.dmg](../../releases/latest/download/QuietBadge.dmg)**
 
-Once a signed build is published, it will be available on the [Releases page](../../releases). You don’t need Xcode, Terminal, or a signing identity to use it. If QuietBadge cannot change the preference, it offers to request access to the Control Center preferences folder.
+1. Open the DMG and drag **QuietBadge** into **Applications**.
+2. Open **QuietBadge** from Applications and click **Hide Badge Now**.
+3. If prompted, click **Allow Access to Menu Bar Settings…** and select the Control Center preferences folder shown in the picker. macOS protects this folder, and QuietBadge needs access to hide the badge.
+4. Optionally turn on **Hide again at login**. If macOS asks, approve it in **System Settings → General → Login Items & Extensions**.
+
+The download is signed and notarized. You don’t need Xcode, Terminal, or a signing identity.
 
 The login helper waits 15 seconds, reapplies the hide setting, and exits. It does not run continuously or restart on wake. These are undocumented macOS preferences, so a system update could break this behavior.
 
@@ -26,7 +29,7 @@ If you installed an earlier version using the Terminal installer, move its `~/Li
 bash build.sh
 ```
 
-This produces a locally signed archive for development. Maintainers can use `bash build.sh --notarize` with `QUIETBADGE_SIGNING_IDENTITY` and `QUIETBADGE_NOTARY_PROFILE` to produce the signed and notarized archive. Neither is needed by users.
+This produces a locally signed ZIP for development. Maintainers can use `bash build.sh --notarize` with `QUIETBADGE_SIGNING_IDENTITY` and `QUIETBADGE_NOTARY_PROFILE` to produce the signed and notarized DMG. Neither is needed by users.
 
 To test the preference transformation without touching your menu bar:
 
