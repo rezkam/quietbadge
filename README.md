@@ -13,13 +13,15 @@ QuietBadge requires an Apple silicon Mac running macOS 27.3 or later.
 1. Open the DMG and drag **QuietBadge** into **Applications**.
 2. Open **QuietBadge** from Applications and click **Hide Badge Now**.
 3. If prompted, click **Allow Access to Menu Bar Settings…** and select the Control Center preferences folder shown in the picker. macOS protects this folder, and QuietBadge needs access to hide the badge.
-4. Optionally turn on **Hide again at login**. If macOS asks, approve it in **System Settings → General → Login Items & Extensions**.
+4. In version 1.2 or newer, turn on **Keep Badge Hidden in Background** to hide the badge again when macOS brings it back. If macOS asks, approve it in **System Settings → General → Login Items & Extensions**.
 
 The download is signed and notarized. You don’t need Xcode, Terminal, or a signing identity.
 
-The login helper waits 15 seconds, reapplies the hide setting, and exits. It does not run continuously or restart on wake. These are undocumented macOS preferences, so a system update could break this behavior.
+The helper starts at login, runs even when the QuietBadge window is closed, and reapplies the hide setting on wake or when macOS shows the badge again. It adds no menu bar item. To stop it, open QuietBadge from Applications and turn off **Keep Badge Hidden in Background**.
 
-To uninstall, turn off **Hide again at login**, then move QuietBadge to the Trash. This does not restore the icon’s previous visibility setting.
+QuietBadge watches only the relevant menu bar events and checks the badge preference periodically. It does not need Accessibility permission. The menu bar preferences are undocumented, so a system update could break this behavior.
+
+To uninstall, stop the background helper, then move QuietBadge to the Trash. This does not restore the icon’s previous visibility setting.
 
 If you installed an earlier version using the Terminal installer, move its `~/Library/LaunchAgents/local.menu-bar-visibility.plist` file to the Trash and sign out and back in before enabling the new login item.
 
@@ -37,4 +39,6 @@ To test the preference transformation without touching your menu bar:
 mkdir -p .build
 xcrun swiftc Sources/Visibility.swift Tests/verify.swift -o .build/verify
 .build/verify
+xcrun swiftc Sources/BadgeRecoveryGate.swift Tests/monitor.swift -o .build/verify-monitor
+.build/verify-monitor
 ```

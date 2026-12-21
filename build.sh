@@ -27,7 +27,7 @@ done
 /usr/bin/iconutil -c icns "$iconset" -o "$app/Contents/Resources/QuietBadge.icns"
 /usr/bin/plutil -lint "$app/Contents/Info.plist" "$agents/local.menu-bar-visibility.login.plist"
 xcrun swiftc -O -warnings-as-errors -target arm64-apple-macosx27.3 \
-    Sources/Visibility.swift Sources/main.swift Sources/App.swift -o "$app/Contents/MacOS/QuietBadge"
+    Sources/*.swift -o "$app/Contents/MacOS/QuietBadge"
 
 if [[ -n "${QUIETBADGE_SIGNING_IDENTITY:-}" ]]; then
     /usr/bin/codesign --options runtime --timestamp --sign "$QUIETBADGE_SIGNING_IDENTITY" "$app"

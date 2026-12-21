@@ -38,11 +38,13 @@ private struct QuietBadgeView: View {
                     .disabled(busy)
             }
             Divider()
-            Toggle("Hide again at login", isOn: Binding(get: {
+            Toggle("Keep Badge Hidden in Background", isOn: Binding(get: {
                 status == .enabled || status == .requiresApproval
             }, set: setLogin))
+            Text("Runs when this window is closed and starts at login. Turn this off to stop it.")
+                .font(.callout).foregroundStyle(.secondary)
             if status == .requiresApproval {
-                Text("Approve QuietBadge in Login Items & Extensions to run it at login.")
+                Text("Approve QuietBadge in Login Items & Extensions to run it in the background.")
                 Button("Open Login Items & Extensions") { SMAppService.openSystemSettingsLoginItems() }
             }
             if !message.isEmpty {

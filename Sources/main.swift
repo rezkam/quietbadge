@@ -1,10 +1,8 @@
 import CoreFoundation
 import Foundation
-import OSLog
 import ServiceManagement
 
 let loginAgentPlistName = "local.menu-bar-visibility.login.plist"
-private let log = Logger(subsystem: "local.menu-bar-visibility", category: "login")
 private let key = "trackedApplications" as CFString
 let preferencesFolder = FileManager.default.homeDirectoryForCurrentUser
     .appendingPathComponent("Library/Group Containers/group.com.apple.controlcenter/Library/Preferences", isDirectory: true)
@@ -34,9 +32,18 @@ private func setAllowed(_ allowed: Bool) throws {
           try readPreferences() == next else { throw VisibilityError.writeFailed }
 }
 
+private let statusKey = "NSStatusItem VisibleCC Item-0" as CFString
+private let hostScopes = [kCFPreferencesAnyHost, kCFPreferencesCurrentHost]
+
+func badgePreferenceWasReset() -> Bool {
+    hostScopes.contains { host in
+        CFPreferencesSynchronize(indicator as CFString, kCFPreferencesCurrentUser, host) &&
+        CFPreferencesCopyValue(statusKey, indicator as CFString, kCFPreferencesCurrentUser, host) as? Bool == true
+    }
+}
+
 private func saveHiddenStatusItem() throws {
-    let statusKey = "NSStatusItem VisibleCC Item-0" as CFString
-    for host in [kCFPreferencesAnyHost, kCFPreferencesCurrentHost] {
+    for host in hostScopes {
         CFPreferencesSetValue(statusKey, kCFBooleanFalse, indicator as CFString, kCFPreferencesCurrentUser, host)
         guard CFPreferencesSynchronize(indicator as CFString, kCFPreferencesCurrentUser, host) else {
             throw VisibilityError.writeFailed
@@ -65,10 +72,17 @@ func hideBadge() throws {
     try setAllowed(false)
 }
 
-func configureLoginAgent(enable: Bool) throws {
+func configureLoginAgent(_ argument: String) throws {
     let agent = SMAppService.agent(plistName: loginAgentPlistName)
-    if enable && agent.status != .enabled && agent.status != .requiresApproval {
-        try agent.register()
+    if argument == "--disable-login" || argument == "--restart-login" {
+        if agent.status == .enabled || agent.status == .requiresApproval {
+            try agent.unregister()
+        }
+    }
+    if argument == "--enable-login" || argument == "--restart-login" {
+        if agent.status != .enabled && agent.status != .requiresApproval {
+            try agent.register()
+        }
     }
     switch agent.status {
     case .enabled: print("enabled")
@@ -80,22 +94,17 @@ func configureLoginAgent(enable: Bool) throws {
 }
 
 let arguments = Array(CommandLine.arguments.dropFirst())
-if arguments == ["--enable-login"] || arguments == ["--login-status"] {
+if arguments.count == 1, ["--enable-login", "--disable-login", "--restart-login", "--login-status"].contains(arguments[0]) {
     do {
-        try configureLoginAgent(enable: arguments == ["--enable-login"])
+        try configureLoginAgent(arguments[0])
     } catch {
-        FileHandle.standardError.write(Data("Could not register the login helper: \(error.localizedDescription)\n".utf8))
+        FileHandle.standardError.write(Data("Could not configure the background helper: \(error.localizedDescription)\n".utf8))
         exit(1)
     }
 } else if arguments == ["--at-login"] {
-    Thread.sleep(forTimeInterval: 15)
-    do {
-        try hideBadge()
-        log.notice("Saved the hidden menu bar visibility setting.")
-    } catch {
-        log.error("Could not hide the menu bar badge.")
-        exit(1)
-    }
+    let monitor = BadgeMonitor()
+    monitor.start()
+    withExtendedLifetime(monitor) { RunLoop.main.run() }
 } else {
     QuietBadgeApp.main()
 }
